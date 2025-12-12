@@ -9,6 +9,7 @@ Blender几何图标提取和转换工具
     python extract_blender_icons.py input.dat --output output.png --format png
     python extract_blender_icons.py input.dat --output output.svg --format svg
     python extract_blender_icons.py *.dat --output-dir ./icons --format png
+    python extract_blender_icons.py --input-dir ./data --output-dir ./icons --format png
 """
 
 import argparse
@@ -17,6 +18,7 @@ import sys
 from typing import List, Tuple, Optional
 import struct
 from pathlib import Path
+import glob
 
 
 class BlenderIconParser:
@@ -385,10 +387,17 @@ def create_argument_parser():
 
   # 批量转换并显示详细信息
   python extract_blender_icons.py *.dat --output-dir ./icons --format svg --verbose
+
+  # 处理指定目录中的所有.dat文件
+  python extract_blender_icons.py --input-dir ./data --output-dir ./icons --format png
+
+  # 处理指定目录中的所有.dat文件并放大3倍
+  python extract_blender_icons.py --input-dir ./data --output-dir ./icons --format svg --scale 3
         """
     )
 
-    parser.add_argument('input_files', nargs='+', help='输入的.dat文件路径')
+    parser.add_argument('input_files', nargs='*', help='输入的.dat文件路径')
+    parser.add_argument('--input-dir', '-i', help='输入目录路径（将处理目录中的所有.dat文件）')
     parser.add_argument('--output', '-o', help='输出文件路径（单文件模式）')
     parser.add_argument('--output-dir', '-d', help='输出目录路径（批量模式）')
     parser.add_argument('--format', '-f', choices=['png', 'svg'], default='png',
@@ -407,6 +416,57 @@ def main():
     """
     parser = create_argument_parser()
     args = parser.parse_args()
+
+    # 检查参数
+    if not args.input_files and not args.input_dir:
+        print("错误: 必须指定输入文件或输入目录")
+        parser.print_help()
+        sys.exit(1)
+
+    # 收集所有输入文件
+    expanded_files = []
+    
+    # 处理输入目录
+    if args.input_dir:
+        if not os.path.isdir(args.input_dir):
+            print(f"错误: 输入目录不存在: {args.input_dir}")
+            sys.exit(1)
+        
+        # 查找目录中的所有.dat文件
+        dir_pattern = os.path.join(args.input_dir, '*.dat')
+        dir_files = glob.glob(dir_pattern)
+        if dir_files:
+            expanded_files.extend(dir_files)
+            if args.verbose:
+                print(f"从目录 {args.input_dir} 找到 {len(dir_files)} 个.dat文件")
+        else:
+            print(f"警告: 在目录 {args.input_dir} 中没有找到.dat文件")
+    
+    # 处理指定的文件或通配符
+    for pattern in args.input_files:
+        if '*' in pattern or '?' in pattern:
+            # 使用glob展开通配符
+            matched_files = glob.glob(pattern)
+            if matched_files:
+                expanded_files.extend(matched_files)
+            else:
+                print(f"警告: 没有找到匹配 '{pattern}' 的文件")
+        else:
+            # 直接添加文件路径
+            if os.path.isfile(pattern):
+                expanded_files.append(pattern)
+            else:
+                print(f"警告: 文件不存在: {pattern}")
+    
+    # 去重
+    expanded_files = list(set(expanded_files))
+    
+    if not expanded_files:
+        print("错误: 没有找到可处理的文件")
+        sys.exit(1)
+    
+    # 更新args.input_files为展开后的文件列表
+    args.input_files = expanded_files
 
     # 创建提取器
     extractor = BlenderIconExtractor()

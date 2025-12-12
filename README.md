@@ -12,12 +12,16 @@ A Python tool for extracting and converting Blender geometric icons (.dat format
 - 支持解析Blender的.dat格式几何图标文件
 - 支持转换为PNG和SVG两种输出格式
 - 支持单文件处理和批量处理
+- 支持通配符模式匹配文件
+- 支持指定输入目录处理所有.dat文件
 - 支持图标缩放
 - 提供详细的命令行界面
 
 - Supports parsing Blender's .dat format geometric icon files
 - Supports conversion to PNG and SVG output formats
 - Supports single file and batch processing
+- Supports wildcard pattern matching for files
+- Supports processing all .dat files in a specified input directory
 - Supports icon scaling
 - Provides detailed command-line interface
 
@@ -66,11 +70,22 @@ python extract_blender_icons.py *.dat --output-dir ./icons --format png
 python extract_blender_icons.py *.dat --output-dir ./icons --format svg --verbose
 ```
 
+#### 处理指定目录中的所有.dat文件 / Process all .dat files in a specified directory
+```bash
+python extract_blender_icons.py --input-dir ./data --output-dir ./icons --format png
+```
+
+#### 处理指定目录中的所有.dat文件并放大3倍 / Process all .dat files in a specified directory and scale up 3x
+```bash
+python extract_blender_icons.py --input-dir ./data --output-dir ./icons --format svg --scale 3
+```
+
 ### 命令行参数 / Command Line Arguments
 
 | 参数 / Parameter | 简写 / Short | 描述 / Description | 默认值 / Default |
 |------------------|--------------|-------------------|------------------|
-| `input_files` | - | 输入的.dat文件路径 / Input .dat file paths | 必需 / Required |
+| `input_files` | - | 输入的.dat文件路径 / Input .dat file paths | 可选 / Optional |
+| `--input-dir` | `-i` | 输入目录路径（将处理目录中的所有.dat文件）/ Input directory path (will process all .dat files in directory) | 无 / None |
 | `--output` | `-o` | 输出文件路径（单文件模式）/ Output file path (single file mode) | 自动生成 / Auto-generated |
 | `--output-dir` | `-d` | 输出目录路径（批量模式）/ Output directory path (batch mode) | 无 / None |
 | `--format` | `-f` | 输出格式 (png/svg) / Output format (png/svg) | png |
@@ -134,6 +149,8 @@ Each triangle contains 18 bytes:
 
 ```python
 from extract_blender_icons import BlenderIconExtractor
+import glob
+import os
 
 # 创建提取器实例 / Create extractor instance
 extractor = BlenderIconExtractor()
@@ -153,6 +170,27 @@ extractor.extract_icons_batch(
     output_dir="./icons",
     output_format="svg",
     scale=1,
+    verbose=True
+)
+
+# 使用通配符批量处理 / Batch process with wildcards
+dat_files = glob.glob("*.dat")
+extractor.extract_icons_batch(
+    input_files=dat_files,
+    output_dir="./icons",
+    output_format="png",
+    scale=1,
+    verbose=True
+)
+
+# 处理指定目录中的所有.dat文件 / Process all .dat files in a specified directory
+input_dir = "./data"
+dat_files = [os.path.join(input_dir, f) for f in os.listdir(input_dir) if f.endswith('.dat')]
+extractor.extract_icons_batch(
+    input_files=dat_files,
+    output_dir="./icons",
+    output_format="svg",
+    scale=2,
     verbose=True
 )
 ```

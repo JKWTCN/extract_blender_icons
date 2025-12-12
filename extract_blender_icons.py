@@ -188,9 +188,9 @@ class PNGConverter:
             colors = []
 
             for vertex in vertices:
-                # 缩放坐标
+                # 缩放坐标并垂直翻转
                 x = vertex['x'] * self.scale
-                y = vertex['y'] * self.scale
+                y = (header['height'] - vertex['y']) * self.scale
                 points.append((x, y))
 
                 # 提取颜色
@@ -253,9 +253,9 @@ class SVGConverter:
             colors = []
 
             for vertex in vertices:
-                # 缩放坐标
+                # 缩放坐标并垂直翻转
                 x = vertex['x'] * self.scale
-                y = vertex['y'] * self.scale
+                y = (header['height'] - vertex['y']) * self.scale
                 points.append(f"{x},{y}")
 
                 # 提取颜色
